@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;width:800px;height:600px;position:relative;overflow:hidden;font:bold 13px Arial;background:#5a9c33}
+.abs{position:absolute}.cell{position:absolute;width:80px;height:100px}
+.txt{position:absolute;font:bold 14px Arial;text-align:center}
+</style></head><body>
+<div class="abs" style="left:0;top:0;width:40px;height:600px;background:#c9a87a"></div>
+<div id="lawn"></div>
+<div class="abs" style="left:0;top:0;width:522px;height:87px;background:#8a5a2b;border:3px solid #3b2510;box-sizing:border-box;color:#fff;padding:30px 0 0 150px">seed bank (original)</div>
+<div class="abs" style="left:681px;top:0;width:117px;height:36px;background:#3d6b2a;border:2px solid #1f3a12;color:#fff;text-align:center;line-height:32px">Menu</div>
+<div id="mod"></div>
+<script>
+const L=document.getElementById('lawn');
+for(let r=0;r<5;r++)for(let c=0;c<9;c++){const d=document.createElement('div');d.className='cell';d.style.left=(40+c*80)+'px';d.style.top=(80+r*100)+'px';d.style.background=(r+c)%2?'#6bb544':'#5fa83a';L.appendChild(d);}
+const M=document.getElementById('mod');const A='../mods/pz4/';
+const add=(src,x,y,extra='')=>M.insertAdjacentHTML('beforeend',`<img class="abs" src="${A}${src}" style="left:${x}px;top:${y}px;${extra}">`);
+const txt=(t,x,y,size=14,align='center',color='#000')=>M.insertAdjacentHTML('beforeend',`<div class="txt" style="left:${x-(align==='center'?40:0)}px;top:${y-size}px;width:${align==='center'?80:400}px;font-size:${size}px;color:${color};text-align:${align}">${t}</div>`);
+// layout from TankMod.cpp
+const px=Math.min(522+2,800-52-4*38-4);add('oil_bank.png',px,0);txt('125',px+26,56);
+['pump','tank','gas','shells'].forEach((k,i)=>{const cx=px+52+2+i*38;add('card_'+k+'.png',cx,36);txt([50,200,50,20][i],cx+12,36+46,9,'left');});
+// pumps
+[[0,0],[0,3],[1,4]].forEach(([c,r],i)=>add('pump_'+(i*3%8)+'.png',40+c*80-10,80+r*100+4));
+// oil drop
+add('oil_drop.png',95-18,95-21);
+// tank: col 2..4 in row 2
+const tx=40+2*80, ty=80+2*100; add('tank/idle.png',tx-25,ty+100-171); add('tank/blood_2.png',tx-25,ty+100-171);
+const bx=tx+40, by=ty+100-171+8;
+M.insertAdjacentHTML('beforeend',`<div class="abs" style="left:${bx-2}px;top:${by-2}px;width:154px;height:18px;background:#2a1f12"></div><div class="abs" style="left:${bx}px;top:${by}px;width:${150*0.7}px;height:6px;background:#d8322a"></div><div class="abs" style="left:${bx}px;top:${by+8}px;width:${150*0.55}px;height:6px;background:#f0c637"></div>`);
+txt('AMMO 4/6',bx,by+32,14,'left','#fff');
+add('shell.png',tx-25+312+60,ty+100-171+74-6);
+// zombies placeholders
+[[620,2],[700,1],[560,3]].forEach(([x,r])=>M.insertAdjacentHTML('beforeend',`<div class="abs" style="left:${x}px;top:${80+r*100+5}px;width:40px;height:90px;background:#7a8a7a;border:2px solid #333;border-radius:14px 14px 4px 4px;color:#fff;font-size:9px;text-align:center">zombie</div>`));
+txt('W/S - lane    A/D - drive    F or click the tank - fire',8,594,10,'left','#fff');
+</script></body></html>

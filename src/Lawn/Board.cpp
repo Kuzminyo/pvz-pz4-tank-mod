@@ -236,6 +236,7 @@ Board::Board(LawnApp* theApp)
 		mStoreButton->mBtnNoDraw = true;
 		mStoreButton->SetLabel("[GET_FULL_VERSION_BUTTON]");
 	}
+	mTankMod = std::make_unique<TankMod>(this);
 }
 
 Board::~Board() = default;
@@ -247,6 +248,9 @@ void BoardInitForPlayer()
 
 void Board::DisposeBoard()
 {
+	if (mTankMod)
+		mTankMod->SilenceLoops();
+
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
 		mApp->mZenGarden->LeaveGarden();
 	if (mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM)
@@ -2694,6 +2698,10 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 	{
 		return PlantingReason::PLANTING_NOT_HERE;
 	}
+	if (mTankMod && mTankMod->OccupiesCell(theGridX, theGridY))
+	{
+		return PlantingReason::PLANTING_NOT_HERE;
+	}
 
 	PlantingReason aReason = mChallenge->CanPlantAt(theGridX, theGridY, theSeedType);
 	if (aReason != PlantingReason::PLANTING_OK || Challenge::IsZombieSeedType(theSeedType))
@@ -3005,6 +3013,9 @@ void Board::UpdateCursor(const HitResult* theHitResult)
 
 void Board::MouseMove(int x, int y)
 {
+	if (mTankMod)
+		mTankMod->MouseMove(x, y);
+
 	Widget::MouseMove(x, y);
 	mChallenge->MouseMove(x, y);
 }
@@ -4365,6 +4376,9 @@ void Board::PickUpTool(GameObjectType theObjectType)
 
 void Board::MouseDown(int x, int y, int theClickCount)
 {
+	if (mTankMod && mTankMod->MouseDown(x, y, theClickCount))
+		return;
+
 	UpdateMousePosition();
 	Widget::MouseDown(x, y, theClickCount);
 	mIgnoreMouseUp = !CanInteractWithBoardButtons();
@@ -4654,6 +4668,10 @@ void Board::Pause(bool thePause)
 		return;
 
 	mPaused = thePause;
+	if (thePause && mTankMod)
+	{
+		mTankMod->SilenceLoops();
+	}
 	if (thePause && mApp->mPlayerInfo->mCoins > 0)
 	{
 		ShowCoinBank();
@@ -4989,6 +5007,9 @@ void Board::UpdateGameObjects()
 			continue;
 		aLawnMower->Update();
 	}
+
+	if (mTankMod)
+		mTankMod->Update();
 
 	mCursorPreview->Update();
 	mCursorObject->Update();
@@ -6175,6 +6196,10 @@ void Board::DrawGameObjects(Graphics* g)
 			aRenderItemCount++;
 		}
 	}
+	if (mTankMod)
+	{
+		mTankMod->AddRenderItems(aRenderList, aRenderItemCount);
+	}
 	{
 		for (PvzpParticleSystem* aParticle : mApp->mEffectSystem->mParticleHolder->mParticleSystems)
 		{
@@ -6329,6 +6354,12 @@ void Board::DrawGameObjects(Graphics* g)
 		{
 			LawnMower* aLawnMower = aRenderItem.mMower;
 			aLawnMower->Draw(g);
+			break;
+		}
+
+		case RenderObjectType::RENDER_ITEM_TANKMOD:
+		{
+			mTankMod->DrawRenderItem(g, aRenderItem.mBoardGridY);
 			break;
 		}
 
@@ -7427,6 +7458,11 @@ void Board::DrawUITop(Graphics* g)
 		mAdvice->Draw(g);
 	}
 
+	if (mTankMod)
+	{
+		mTankMod->DrawUI(g);
+	}
+
 	if (mTimeStopCounter == 0 && mCursorObject->BeginDraw(g))
 	{
 		mCursorObject->Draw(g);
@@ -7630,6 +7666,9 @@ void Board::DoTypingCheck(KeyCode theKey)
 
 void Board::KeyDown(KeyCode theKey)
 {
+	if (mTankMod && mTankMod->KeyDown(theKey))
+		return;
+
 	DoTypingCheck(theKey);
 
 	if (mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO &&

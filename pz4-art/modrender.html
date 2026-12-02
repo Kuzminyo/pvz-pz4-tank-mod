@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden}</style></head>
+<body><div id="c"></div><script src="modart.js"></script><script>
+const q=new URLSearchParams(location.search);
+let {svg}=modArt(q.get('name'),{frame:+q.get('frame')||0,kind:q.get('kind')});
+if(q.get('kind')==='tank') svg=svg.replace('TANKICON','sprites/pz4_idle.png');
+document.getElementById('c').innerHTML=svg;
+</script></body></html>

@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden}#c{width:100vw;height:100vh}</style></head>
+<body><div id="c"></div><script src="tank.js"></script><script>
+const q=new URLSearchParams(location.search), n=(k,d=0)=>q.has(k)?+q.get(k):d;
+document.getElementById('c').innerHTML=tankSVG({wheel:n('wheel'),track:n('track'),recoil:n('recoil'),flash:n('flash',-1),
+  damaged:q.get('damaged')==='1',blood:n('blood'),smoke:n('smoke',-1),splash:n('splash',-1),msmoke:n('msmoke',-1),
+  skirts:q.get('skirts')!=='0',only:q.get('only')||undefined});
+</script></body></html>

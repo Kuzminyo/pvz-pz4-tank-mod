@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pz.Kpfw. IV sprite</title>
+<style>
+  :root{--bg:#1d2316;--panel:#2a3220;--text:#f1ecd8;--muted:#b9b39a;--accent:#e2b84a}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,sans-serif}
+  main{max-width:1000px;margin:0 auto;padding:16px}
+  h1{font-size:20px;margin:4px 0 12px}
+  .lawn{position:relative;aspect-ratio:16/8;border-radius:10px;overflow:hidden;border:3px solid #2a1f12;
+    background:repeating-conic-gradient(#5fa83a 0 25%,#6bb544 0 50%) 0 0/22.2% 33.33%}
+  .stage{position:absolute;left:0%;top:16%;width:70%;aspect-ratio:1000/480;transition:transform .05s}
+  .stage img{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .stage img[hidden]{display:none}
+  .bars{position:absolute;left:22%;top:10%;width:28%;z-index:2}
+  .bar{height:9px;border:2px solid #2a1f12;border-radius:3px;background:#3a2a1a;margin-bottom:3px;overflow:hidden}
+  .bar i{display:block;height:100%;transition:width .2s}
+  .hp i{background:#d8322a}.fuel i{background:#f0c637}
+  .ammo{font:900 18px/1 Arial Black,Arial,sans-serif;color:#fff;-webkit-text-stroke:1.5px #2a1f12;margin-top:2px}
+  .shell{position:absolute;width:2.4%;height:1.2%;background:#4a3a20;border-radius:40%;box-shadow:0 0 0 2px #2a1f12;display:none;z-index:3}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+  button{font:inherit;padding:8px 14px;border-radius:8px;border:2px solid #2a1f12;background:var(--accent);color:#2a1f12;font-weight:700;cursor:pointer}
+  button[aria-pressed=true]{background:#9bd05a}
+  .hint{color:var(--muted);font-size:13px}
+  .sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:10px}
+  .sheet figure{margin:0;background:var(--panel);border-radius:8px;padding:8px}
+  .sheet figcaption{color:var(--muted);font-size:12px;margin-top:4px;word-break:break-all}
+  .sheet img{width:100%;background:repeating-conic-gradient(#3a4230 0 25%,#323a29 0 50%) 0 0/16px 16px;border-radius:4px}
+  .sounds{display:flex;flex-wrap:wrap;gap:8px}
+  .sounds button{background:#cfc6a3;font-weight:600}
+</style></head>
+<body><main>
+  <h1>Pz.Kpfw. IV Ausf. H — спрайт для мода PvZ</h1>
+  <div class="lawn" id="lawn">
+    <div class="stage" id="stage">
+      <div class="bars"><div class="bar hp"><i id="hp" style="width:100%"></i></div><div class="bar fuel"><i id="fuel" style="width:100%"></i></div><div class="ammo" id="ammo">AMMO 6/6</div></div>
+      <img id="tank" src="sprites/pz4_idle.png" alt="Pz.Kpfw. IV">
+      <img id="blood" alt="" hidden>
+      <img id="smoke" alt="" hidden>
+      <img id="splash" alt="" hidden>
+    </div>
+    <div class="shell" id="shell"></div>
+  </div>
+  <div class="controls">
+    <button id="fire">Постріл (Space)</button>
+    <button id="drive" aria-pressed="false">Рух</button>
+    <button id="zombie">Зомбі б'є / давимо зомбі (Z)</button>
+    <button id="reset">Ремонт і перезарядка</button>
+    <button id="mute" aria-pressed="false">Без звуку</button>
+  </div>
+  <p class="hint">Звук вмикається після першого натискання (так вимагає браузер). Кожен удар зомбі додає кров (3 стадії); після 3 ударів танк пошкоджений: вм'ятини, відірвані екрани, дим.</p>
+  <h2 style="font-size:16px">Звуки (sounds/*.wav)</h2>
+  <div class="sounds" id="sounds"></div>
+  <h2 style="font-size:16px">Кадри й шари (PNG 2000×960, прозорий фон)</h2>
+  <div class="sheet" id="sheet"></div>
+</main>
+<script src="sounds/sounds_data.js"></script>
+<script>
+const MUZZLE=[822,194];
+const st={drive:false,ammo:6,fuel:100,hp:100,blood:0,hits:0,shoot:-1,frame:0,smoke:0,splash:-1,muted:false};
+const $=id=>document.getElementById(id);
+const dmg=()=>st.hits>=3;
+const pre=()=>dmg()?'pz4_damaged':'pz4';
+// ---- sounds: Web Audio (gapless loops, smooth fades — no clicks). Data is embedded in sounds/sounds_data.js.
+const SND_NAMES=['tank_shot','tank_reload','engine_idle_loop','engine_drive_loop','zombie_hit_metal','blood_splat','tank_damage'];
+let ctx=null, master=null; const BUF={}; const loops={};
+async function initAudio(){
+  if(ctx) return; ctx=new (window.AudioContext||window.webkitAudioContext)();
+  master=ctx.createGain(); master.gain.value=st.muted?0:1; master.connect(ctx.destination);
+  await Promise.all(SND_NAMES.map(async n=>{const bin=atob(window.SOUND_DATA[n]);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);BUF[n]=await ctx.decodeAudioData(u.buffer);}));
+  for(const [n,vol] of [['engine_idle_loop',.45],['engine_drive_loop',.6]]){            // both loops run all the time; we just fade between them
+    const src=ctx.createBufferSource(); src.buffer=BUF[n]; src.loop=true;
+    const g=ctx.createGain(); g.gain.value=0; src.connect(g).connect(master); src.start();
+    loops[n]={g,vol};
+  }
+  engine();
+}
+function play(n,vol=1){ if(!ctx||!BUF[n])return; const s=ctx.createBufferSource(); s.buffer=BUF[n]; const g=ctx.createGain(); g.gain.value=vol; s.connect(g).connect(master); s.start(); }
+function engine(){ if(!ctx||!loops.engine_idle_loop)return; const drive=st.drive&&st.fuel>0, t=ctx.currentTime;
+  loops.engine_idle_loop.g.gain.setTargetAtTime(drive?0:loops.engine_idle_loop.vol,t,0.12);
+  loops.engine_drive_loop.g.gain.setTargetAtTime(drive?loops.engine_drive_loop.vol:0,t,0.12); }
+function wake(){ if(!ctx) initAudio(); else if(ctx.state==='suspended') ctx.resume(); }
+const SND=Object.fromEntries(SND_NAMES.map(n=>[n,n]));
+// ---- preload frames
+const all=[];for(const p of ['pz4','pz4_damaged']){all.push(p+'_idle');for(let i=0;i<6;i++)all.push(p+'_drive_'+i);for(let i=0;i<4;i++)all.push(p+'_shoot_'+i);}
+const layers=[];for(let b=1;b<=3;b++)layers.push('pz4_blood_'+b,'pz4_damaged_blood_'+b);for(let i=0;i<8;i++)layers.push('pz4_smoke_'+i);for(let i=0;i<4;i++)layers.push('pz4_splash_'+i);
+[...all,...layers].forEach(n=>{const i=new Image();i.src='sprites/'+n+'.png';});
+// ---- loop
+let x=0,last=0,lastSmoke=0;
+function tick(){const t=performance.now();
+  if(t-last>65){last=t;
+    let name;
+    if(st.shoot>=0){name=pre()+'_shoot_'+st.shoot;st.shoot=st.shoot<3?st.shoot+1:-1;}
+    else if(st.drive&&st.fuel>0){st.frame=(st.frame+1)%6;name=pre()+'_drive_'+st.frame;st.fuel=Math.max(0,st.fuel-0.3);x+=0.25;if(x>14)x=0;$('stage').style.left=x+'%';if(st.fuel===0)engine();}
+    else name=pre()+'_idle';
+    $('tank').src='sprites/'+name+'.png';
+    const b=$('blood'); b.hidden=!st.blood; if(st.blood)b.src='sprites/'+(dmg()?'pz4_damaged_blood_':'pz4_blood_')+st.blood+'.png';
+    const sp=$('splash'); sp.hidden=st.splash<0; if(st.splash>=0){sp.src='sprites/pz4_splash_'+st.splash+'.png';st.splash=st.splash<3?st.splash+1:-1;}
+    $('fuel').style.width=st.fuel+'%'; $('hp').style.width=st.hp+'%'; $('ammo').textContent=`AMMO ${st.ammo}/6`;
+  }
+  if(dmg()&&t-lastSmoke>110){lastSmoke=t;st.smoke=(st.smoke+1)%8;$('smoke').hidden=false;$('smoke').src='sprites/pz4_smoke_'+st.smoke+'.png';}
+  if(!dmg())$('smoke').hidden=true;
+}
+setInterval(tick,30);
+function fire(){
+  wake(); if(st.ammo<=0||st.shoot>=0)return; st.ammo--; st.shoot=0;
+  play('tank_shot'); setTimeout(()=>play('tank_reload',.8),650);
+  const stage=$('stage'); stage.style.transform='translate(-4px,1px)'; setTimeout(()=>stage.style.transform='',120);
+  const shell=$('shell'), lr=$('lawn').getBoundingClientRect(), sr=stage.getBoundingClientRect();
+  const sx=(sr.left-lr.left+sr.width*(MUZZLE[0]/1000))/lr.width*100, sy=(sr.top-lr.top+sr.height*(MUZZLE[1]/480))/lr.height*100;
+  shell.style.display='block'; const t0=performance.now();
+  const iv=setInterval(()=>{const px=sx+(performance.now()-t0)*0.12;shell.style.left=px+'%';shell.style.top=sy+'%';if(px>=101){shell.style.display='none';clearInterval(iv);}},16);
+}
+function zombie(){
+  wake(); st.splash=0; st.blood=Math.min(3,st.blood+1); st.hits++; st.hp=Math.max(5,st.hp-22);
+  play('zombie_hit_metal'); setTimeout(()=>play('blood_splat'),60);
+  if(st.hits===3) setTimeout(()=>play('tank_damage'),120);
+  const stage=$('stage'); stage.style.transform='translate(3px,0)'; setTimeout(()=>stage.style.transform='',90);
+}
+$('fire').onclick=fire; $('zombie').onclick=zombie;
+$('drive').onclick=()=>{wake();st.drive=!st.drive;$('drive').setAttribute('aria-pressed',st.drive);engine();};
+$('reset').onclick=()=>{wake();Object.assign(st,{ammo:6,fuel:100,hp:100,blood:0,hits:0});play('tank_reload');engine();};
+$('mute').onclick=()=>{st.muted=!st.muted;$('mute').setAttribute('aria-pressed',st.muted);if(master)master.gain.setTargetAtTime(st.muted?0:1,ctx.currentTime,0.05);};
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();fire();} if(e.code==='KeyZ')zombie();});
+if(location.hash==='#demo'){st.muted=true;setTimeout(()=>{zombie();},100);setTimeout(()=>{zombie();},250);setTimeout(()=>{zombie();},400);setTimeout(fire,600);}
+document.getElementById('sounds').innerHTML=Object.keys(SND).map(n=>`<button data-s="${n}">${n}.wav</button>`).join('');
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{await initAudio();play(b.dataset.s,.9);});
+document.getElementById('sheet').innerHTML=[...all,...layers].map(f=>`<figure><img src="sprites/${f}.png" alt="${f}" loading="lazy"><figcaption>${f}.png</figcaption></figure>`).join('');
+</script></body></html>

@@ -35,6 +35,7 @@
 #include "Projectile.h"
 #include "Coin.h"
 #include "LawnMower.h"
+#include "TankMod.h"
 #include "GridItem.h"
 
 using namespace Sexy;
@@ -138,6 +139,7 @@ public:
 	std::unique_ptr<CursorPreview>		mCursorPreview;
 	std::unique_ptr<MessageWidget>		mAdvice;
 	std::unique_ptr<SeedBank>			mSeedBank;
+	std::unique_ptr<TankMod>			mTankMod;			// Pz.Kpfw. IV tank mod
 	std::unique_ptr<GameButton>			mMenuButton;
 	std::unique_ptr<GameButton>			mStoreButton;
 	bool							mIgnoreMouseUp;

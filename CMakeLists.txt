@@ -292,3 +292,10 @@ elseif (IOS)
 			PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 	endif()
 endif()
+
+# Pz.Kpfw. IV tank mod: copy mods/pz4 (sprites + sounds) next to the executable
+if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
+	add_custom_command(TARGET pvz-portable POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/mods" "$<TARGET_FILE_DIR:pvz-portable>/mods"
+		COMMENT "Copying tank mod assets")
+endif()
